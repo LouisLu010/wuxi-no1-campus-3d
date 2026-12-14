@@ -1,15 +1,18 @@
-import { places, labels, tourStops, durations, sources } from './places.js'
+import { makeFlight, sampleFlight, aboveGround, smooth } from './navigation.js'
+import { places, entryView, labels, tourStops, durations, sources } from './places.js'
+import { poster } from './media.js'
 import { icon } from './icons.js'
 
 const $=s=>document.querySelector(s), body=document.body, canvas=$('canvas')
-const base=import.meta.env.BASE_URL, clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
+const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const portrait=()=>innerWidth/innerHeight<.82
 const getPose=n=>places[n][portrait()?'mobile':'pose'].slice()
 const low=(navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<5
 const lights=[[0,0],[1,0],[1,1]], lightIcons=['sun','sunset','night']
 const now=()=>performance.now()
-let current=Math.max(0,places.findIndex(p=>p.id===location.hash.slice(1)))
+const hashView=places.findIndex(p=>p.id===location.hash.slice(1))
+let current=hashView<0?entryView:hashView
 let pose=getPose(current), flight, tour, renderer, raf=0, light=0, lighting=lights[0], blend
 let quality=low?'lite':'auto', pinsOn=true, gallery=false, custom=false, pauseAt=0, previousPortrait=portrait()
 const drawRequest=()=>{if(!raf)raf=requestAnimationFrame(frame)}
@@ -26,14 +29,13 @@ function select(n){
   current=n
   const p=places[n]
   $('#current').textContent=p.label
+  $('#wideView').hidden=n===0
   document.querySelectorAll('#tabs button').forEach((b,i)=>b.setAttribute('aria-current',i===n))
   $('#list').setAttribute('aria-current',n>6)
   if(!tour)history.replaceState(null,'','#'+p.id)
   if(gallery||!renderer){
-    const path=base+'views/'
-    const portraitView=[0,1,3,5,6].includes(n)
-    $('#still source').srcset=path+(portraitView?'p':'')+n+'.webp'
-    $('#still img').src=path+n+'.webp'
+    $('#still source').srcset=poster(n,true)
+    $('#still img').src=poster(n)
     $('#still img').alt=p.name+' 三维模型渲染图'
   }
 }
@@ -41,7 +43,7 @@ function positionPins(){
   const occupied=[]
   for(const [i,b] of pinNodes){
     b.hidden=true
-    if(tour||!pinsOn||!renderer||current===i||flight||pose[5]<90||occupied.length>=(innerWidth<750?3:5))continue
+    if(tour||!pinsOn||!renderer||current===i||flight||pose[5]<120||occupied.length>=(innerWidth<750?3:5))continue
     if(!custom&&current===0&&![1,3,6,5,8].includes(i))continue
     const pt=renderer.project(i===5?[-51,.3,-126]:places[i].pin)
     if(!pt)continue
@@ -52,20 +54,18 @@ function positionPins(){
     occupied.push([x,y]);b.style.left=x+'px';b.style.top=y+'px';b.hidden=false
   }
 }
-function view(n,ms=980){
+function view(n,ms=1370){
+  const through=!custom&&!flight&&(current===1&&n===2||current===2&&n===1)
+  const stationary=n===current&&!custom&&!flight
   select(n);custom=false
   const to=getPose(n)
-  if(!ms||gallery||reduced.matches||!renderer){flight=null;pose=to}
+  if(!ms||stationary||gallery||reduced.matches||!renderer){flight=null;pose=to}
   else{
-    const from=pose.slice()
-    to[3]=from[3]+Math.atan2(Math.sin(to[3]-from[3]),Math.cos(to[3]-from[3]))
-    const d=Math.hypot(to[0]-from[0],to[2]-from[2])
-    flight={from,to,t:now(),ms,lift:Math.min(65,d*.33+Math.abs(to[3]-from[3])*11)}
+    flight={...makeFlight(pose,to,through),t:now(),ms}
   }
   drawRequest()
 }
 function go(n){endTour(false);dialog.close();view(n)}
-function smooth(t){return t*t*(3-2*t)}
 function frame(t){
   raf=0
   if(tour&&!pauseAt){
@@ -76,10 +76,8 @@ function frame(t){
   }
   const time=pauseAt||t
   if(flight){
-    const {from,to,t:start,ms,lift}=flight
-    const u=smooth(clamp((time-start)/ms,0,1))
-    pose=to.map((x,i)=>from[i]+(x-from[i])*u)
-    pose[1]+=lift*4*u*(1-u)
+    const u=clamp((time-flight.t)/flight.ms,0,1)
+    pose=sampleFlight(flight,u)
     if(u===1)flight=null
   }
   if(blend){
@@ -99,7 +97,7 @@ function direct(){
   endTour(false);flight=null;custom=true;drawRequest()
 }
 function orbit(x,y){
-  direct();pose[3]-=x*.005;pose[4]=clamp(pose[4]+y*.004,.055,1.54)
+  direct();pose[3]-=x*.005;pose[4]+=y*.004;aboveGround(pose)
 }
 function pan(x,y){
   direct()
@@ -107,7 +105,7 @@ function pan(x,y){
   pose[0]=clamp(pose[0]-(x*Math.cos(a)+y*Math.sin(a))*s,-145,145)
   pose[2]=clamp(pose[2]+(x*Math.sin(a)-y*Math.cos(a))*s,-190,211)
 }
-function zoom(f){direct();pose[5]=clamp(pose[5]*f,9,500)}
+function zoom(f){direct();pose[5]=clamp(pose[5]*f,9,500);aboveGround(pose)}
 const points=new Map()
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
@@ -134,6 +132,7 @@ canvas.addEventListener('wheel',e=>{
   e.preventDefault()
   if(!gallery)zoom(Math.exp(clamp(e.deltaY*(e.deltaMode?.035:.00125),-.5,.5)))
 },{passive:false})
+$('#wideView').onclick=()=>go(0)
 $('#plus').onclick=()=>zoom(.8)
 $('#minus').onclick=()=>zoom(1.25)
 $('#orient').onclick=()=>{direct();pose[3]=Math.PI/2}
@@ -143,7 +142,7 @@ function stopAt(i){
   if(i>=tourStops.length){endTour(true);return}
   tour.i=i;tour.next+=durations[i]
   const n=tourStops[i]
-  view(n,i===0&&current===0?0:1280)
+  view(n,i===0&&current===n?0:1730)
   $('#tour h2').textContent=places[n].name
   $('#tour p').textContent=places[n].text
 }
@@ -185,7 +184,7 @@ dialog.onclick=e=>{
   if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close()
 }
 $('#list').onclick=()=>{
-  panel('校园地标','<div class="locations">'+places.map((p,n)=>'<button data-view="'+n+'" aria-pressed="'+(current===n)+'"><img src="'+base+'views/'+n+'.webp" alt="">'+p.label+'</button>').join('')+'</div><p>'+places[current].text+'</p>')
+  panel('校园地标','<div class="locations">'+places.map((p,n)=>'<button data-view="'+n+'" aria-pressed="'+(current===n)+'"><img src="'+poster(n)+'" alt="">'+p.label+'</button>').join('')+'</div><p>'+places[current].text+'</p>')
 }
 function settings(){
   const choices=(items,attribute,selected)=>'<div class="options">'+items.map(([val,title],i)=>'<button data-'+attribute+'="'+val+'" aria-pressed="'+(val===selected)+'">'+(attribute==='light'?icon(lightIcons[i]):'')+title+'</button>').join('')+'</div>'
@@ -256,7 +255,9 @@ async function init(){
     const scene=await createCampus({canvas,low,progress:f=>{$('#status').textContent=f===1?'正在点亮校园…':'正在构建校园　'+Math.round(f*100)+'%'}})
     if(gallery)return
     scene.draw(pose,lighting,quality,0);renderer=scene
-    body.classList.remove('preparing');body.classList.add('live');drawRequest()
+    body.classList.remove('preparing');body.classList.add('live')
+    positionPins()
+    $('.compass svg').style.transform='rotate('+(pose[3]-Math.PI/2)+'rad)'
   }catch(error){console.warn('Static campus gallery:',error.message);fallback()}
 }
 init()

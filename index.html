@@ -12,8 +12,8 @@
 <body class="preparing">
   <main aria-label="无锡市第一中学三维校园">
     <picture id="still">
-      <source media="(max-aspect-ratio:4/5)" srcset="/views/p0.webp">
-      <img fetchpriority="high" src="/views/0.webp" alt="从运河东路方向俯瞰西校门、花园、钱伟长楼和跑道的三维模型">
+      <source media="(max-aspect-ratio:41/50)" srcset="/views/p1.webp?v=__CAMPUS_MEDIA__">
+      <img fetchpriority="high" src="/views/1.webp?v=__CAMPUS_MEDIA__" alt="从运河东路望向无锡一中西校门的三维渲染">
     </picture>
     <canvas tabindex="0" aria-label="校园三维视图，方向键旋转，WASD 平移，加减键缩放，数字 0 回到全景"></canvas>
     <div class="shade"></div>
@@ -41,7 +41,8 @@
         <button id="start" title="播放镜头导览"><i data-icon="play"></i><span>镜头导览</span></button>
         <div class="divider"></div>
         <div id="tabs"></div>
-        <button id="list" title="全部地标" aria-label="全部地标"><span id="current">全景</span><i data-icon="grid"></i></button>
+        <button id="wideView" title="回到全景">全景</button>
+        <button id="list" title="全部地标" aria-label="全部地标"><span id="current">西校门</span><i data-icon="grid"></i></button>
       </nav>
     </footer>
     <section id="tour" hidden aria-label="镜头导览">
@@ -56,7 +57,7 @@
       <div class="dialogHead"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭" data-icon="close"></button></div>
       <div id="pane"></div>
     </dialog>
-    <noscript>当前为模型全景图。启用 JavaScript 即可游览三维校园。</noscript>
+    <noscript>当前为西校门模型图。启用 JavaScript 即可游览三维校园。</noscript>
   </main>
   <script type="module" src="/src/main.js"></script>
 </body>

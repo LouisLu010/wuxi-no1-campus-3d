@@ -43,62 +43,72 @@ def grass():
     return n
 
 def sprays(flowers=False):
-    # An irregular crown of small lanceolate leaves, with negative space at the perimeter.
-    im=Image.new('RGBA',(N,N),(140,140,140,0))
+    # The alpha and transmittance of a branched spray. Source data for both
+    # the Embree occlusion filter and the WebGL renderer. The background is
+    # transparent. The broad shape comes from the tips of forked twigs.
+    im=Image.new('RGBA',(N,N),(128,128,128,0))
     d=ImageDraw.Draw(im)
+    r=random.Random(431 if flowers else 162)
     def grey(v):
         v=int(max(4,min(255,v)))
         return (v,v,v,255)
-    def leaf(x,y,r,t,b):
+    def blade(x,y,length,t,brightness,wide):
         u,v=math.cos(t),math.sin(t)
-        p=[]
-        for k in range(8):
-            a=k*tau/8
-            p.append((x+r*(u*math.cos(a)-.56*v*math.sin(a)),y+r*(v*math.cos(a)+.56*u*math.sin(a))))
-        d.polygon(p,grey(b))
-        if r>6:d.line((x-.45*r*u,y-.45*r*v,x+r*u,y+r*v),grey(b*1.12),1)
-    clumps=[]
-    for i in range(36):
-        angle=tau*i*.38197
-        r=math.sqrt((i+.5)/36)*191
-        x=256+math.cos(angle)*r
-        y=256+math.sin(angle)*r
-        clumps.append((x,y,random.uniform(31,70),random.uniform(135,184)-r*.112))
-    clumps.sort(key=lambda q:-q[1])
-    for x,y,r,b in clumps:
-        d.line((253,310,x,y),grey(79),2)
-        for i in range(82 if not flowers else 114):
-            a=random.random()*tau
-            rad=(random.random()**.53)*r
-            ox=x+math.cos(a)*rad
-            oy=y+math.sin(a)*rad
-            if min(ox,oy,N-ox,N-oy)<12:continue
-            lum=b+random.uniform(-33,59)-.47*(oy-y)+.39*(r-rad)
-            leaf(ox,oy,random.uniform(3,10),a+.56,lum)
-            if flowers and random.random()<.39:
-                for k in range(4):
-                    leaf(ox+math.cos(k*1.57)*4,oy+math.sin(k*1.57)*4,5,1.57*k,lum*1.25)
+        def p(a,b):
+            return (x+length*(a*u-b*wide*v),y+length*(a*v+b*wide*u))
+        pts=[p(a,b) for a,b in [(0,0),(.26,-.71),(.57,-1),(.91,-.27),(1,0),(.69,.75),(.41,.91),(.13,.45)]]
+        d.polygon(pts,grey(brightness))
+        d.polygon([p(0,0),p(.57,-.98),p(1,0)],grey(brightness*1.162))
+        d.line([p(0,0),p(.78,0)],grey(brightness*1.22),1)
+    tips=[]
+    def twig(x,y,t,length,it):
+        toward=t+r.uniform(-.36,.36)
+        u,v=math.cos(toward),math.sin(toward)
+        ox,oy=x+length*u,y+length*v
+        if min(ox,oy,N-ox,N-oy)<23:return
+        d.line((x,y,ox,oy),grey(61+15*(3-it)),max(1,it))
+        if it:
+            for j in [-1,1]:
+                twig(ox,oy,toward+j*r.uniform(.26,1.07),length*r.uniform(.57,.85),it-1)
+            if it==2:twig(x+.55*u*length,y+.55*v*length,toward+r.choice([-1,1])*1.16,length*.66,it-1)
+        else:
+            tips.append((x,y,ox,oy,toward))
+    for j in range(13):
+        a=j*2.399963+r.uniform(-.21,.21)
+        twig(254,243,a,r.uniform(39,96),3)
+    r.shuffle(tips)
+    for x,y,ox,oy,a in tips:
+        lum=r.uniform(84,195)+.104*(oy-243)
+        for j in range(11 if not flowers else 17):
+            u=r.uniform(-.43,1.57)
+            s=a+(-1 if j%2 else 1)*r.uniform(.17,1.73)
+            px=x+(ox-x)*u+r.uniform(-6,6)
+            py=y+(oy-y)*u+r.uniform(-6,6)
+            if min(px,py,N-px,N-py)<24:continue
+            blade(px,py,r.uniform(12,27),s,lum+r.uniform(-27,45),r.uniform(.147,.414))
+            if flowers and r.random()<.31:
+                for k in range(5):
+                    blade(px,py,r.uniform(5,11),s+tau*k*.2,r.uniform(162,240),.39)
     return im
-
 def materials():
     roofx=(X*20)%1
     roofy=(Y*9)%1
     roof=1+np.sin(tau*roofx)*.093+.11*np.cos(tau*roofx)+noise(.6,.029)+jitter(20,9,.045)
     roof-=.2*np.exp(-roofy*22)+.14*np.exp(-roofx*42)
     roof+=.12*np.exp((roofy-1)*29)
-    limestone=1+noise(.21,.034)+noise(3,.012)+noise(49,.018)
-    asphalt=1+noise(.24,.084)+noise(9,.011)+noise(47,.017)
+    limestone=1+noise(.21,.072)+noise(3,.014)+noise(49,.022)+noise(15,.016,3.5)
+    asphalt=1+noise(.24,.16)+noise(.93,.043)+noise(9,.027)+noise(47,.029)
     curtains=.99+np.sin(X*tau*16+noise(7,.76,3))*.041+noise(2,.042,7)+noise(15,.035)
     bark=1+noise(1.11,.13,6)+noise(7,.14,5)+noise(.3,.114)
     rock=1+noise(1,.08)+noise(6,.085)+noise(18,.142,2.1)+noise(2,.043,7)
     rock-=.27*np.exp(-np.abs(noise(13,1,2))*30)
     layers=[surface(d) for d in [
-        limestone,masonry(13,37,.78,.052,True),roof,masonry(6,8,.68,.041),grass(),asphalt,
+        limestone,masonry(14,41,.674,.047,True),roof,masonry(7,12,.418,.032,True),grass(),asphalt,
         curtains,bark,rock,grass()+noise(1.9,.12)]]+[sprays(),sprays(True)]
     # A vertical strip can be uploaded directly as a 2D array in WebGL 2.
     atlas=Image.new('RGBA',(N,N*len(layers)))
     for i,layer in enumerate(layers):atlas.paste(layer,(0,N*i))
-    atlas.save(output/'surfaces.webp',quality=73,method=5)
+    atlas.save(output/'surfaces.webp',quality=86,method=5)
     print('Materials', (output/'surfaces.webp').stat().st_size)
 
 def signs():

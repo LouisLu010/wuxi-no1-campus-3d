@@ -1,3 +1,4 @@
+import { karst } from './karst.js'
 import { PI, R, TAU, sin, cos, abs, max, min, normalized, tint } from './geometry.js'
 import { grey, brick, red, frame, band, stone, chalk, brass, granite, metal,
   widthOf, windowBay, panel, doors, stairs, rails, turretRoof, hip, sign, signs } from './details.js'
@@ -138,11 +139,7 @@ export function redHall(b){
     b.cyl(0,.09,0,7.24,.607,'s566455',80,7.22,.5,false)
     b.ring(0,.492,0,0,7.36,'u427063',96,0,TAU,.93)
     b.cyl(-.62,.32,0,3.03,.39,'s716f52',28,2.96,.66)
-    for(const [x,z,r,h] of [[.17,-1.37,1.27,4.24],[-.68,-.13,1.22,3.93],[-1.43,1.55,.81,2.44],[.63,1.27,.74,2.77],[1.29,-1.16,.69,2.85],[-1.79,-.63,.84,3.04]]){
-      crag(b,x,.68,z,r,h,'r988575',6,8,.32)
-    }
-    // Overhanging fragments create pockets of negative space above the water.
-    crag(b,.83,3.57,-.49,.74,1.24,'ra1917a',3,8,.21)
+    karst(b,0,.491,0,true)
     for(let j=0;j<11;j++){
       const a=b.rnd(0,TAU),r=b.rnd(2.1,3.38)
       crag(b,-.62+r*sin(a),.39,r*cos(a),b.rnd(.21,.56),b.rnd(.31,.97),'r88836b',3,7,.24)
@@ -181,13 +178,16 @@ export function crag(b,x,y,z,r,h,col,layers=5,n=9,rough=.18,stretch=1) {
 }
 export function scholarStone(b){
   b.section('garden-stone',0,1.36)
-  b.box(0,.13,94.08,12.7,.55,1.56,'s686966',1.03)
-  b.box(0,.68,94.08,12.5,.15,1.48,'s989485',.8)
-  b.box(0,.83,94.03,12.24,.47,1.23,'s707369',.75)
-  sign(b,0,.73,94.86,9.38,.47,signs.motto,'vf0dfb2',.02)
-  const veins='rc8b9a2'
-  for(const [x,z,r,h,w] of [[-2.45,90.94,1.05,2.78,1.11],[-.68,90.79,1.27,3.64,1.43],[1.12,90.08,1.32,4.47,1.35],[2.31,90.6,1,3.89,1.3],[-1.81,92.06,.89,2.07,2.22],[1.53,91.63,.81,2.61,1.26]]) {
-    crag(b,x,.24,z,r,h,veins,5,8,.13,w)
+  b.box(0,.124,94.16,13.73,.268,1.31,'j4e4a44',.953)
+  b.box(0,.392,94.16,13.63,.073,1.26,'j65635d')
+  b.q([-6.81,.454,94.766],[6.81,.454,94.766],[6.665,1.165,94.57],[-6.665,1.165,94.57],'j686967',1.13)
+  for(const s of [-1,1]){
+    b.at(s*6.71,94.176,s*R,()=>{
+      b.q([-.609,.451,.104],[.609,.451,.104],[.401,1.17,-.037],[-.401,1.17,-.037],'s5c5c57',.75)
+    })
   }
-  crag(b,.62,3.92,90.6,.97,1.21,'rd8cbb2',3,8,.12,1.61)
+  b.box(0,1.16,94.17,13.38,.062,.874,'j8a8980',.78,true)
+  const uv=[.003,.795,.997,.795,.997,.704,.003,.704]
+  b.q([-4.75,.623,94.73],[4.75,.623,94.73],[4.75,1.001,94.628],[-4.75,1.001,94.628],'v998973',-1,uv)
+  karst(b,.123,.22,90.99)
 }

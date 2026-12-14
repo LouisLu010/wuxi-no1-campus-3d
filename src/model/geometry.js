@@ -4,15 +4,16 @@ export const PI = Math.PI, TAU = PI * 2, R = PI / 2
 export const { sin, cos, hypot, min, max, abs, floor, sqrt } = Math
 export const kinds = {
   s: 0, b: 1, t: 2, p: 3, g: 4, a: 5, w: 6, k: 7, r: 8, h: 9,
-  l: 10, f: 11, v: 12, u: 13, e: 14, c: 15, n: 16, d: 17, m: 18,
+  l: 10, f: 11, v: 12, u: 13, e: 14, c: 15, n: 16, d: 17, m: 18, j: 19, o: 20, i: 21,
   // s limestone, b brick, t tile, p paving, g lawn, a asphalt, w glass, k bark,
   // r rock, h hedge, l leaves, f flowering twigs, v placard, u water, e lamp,
-  // c skyline façades, n metal, d pigments, m road markings.
+  // c skyline façades, n metal, d pigments, m road markings, j weather-exposed granite, o stratified limestone, i distant wooded terrain.
 }
-export const unit = [3.6,3.2,2.8,4.8,6,5,1,3,2,2,1,1,1,8,1,1,1,3,1]
+export const unit = [3.6,3.2,2.8,4.8,6,5,1,3,2,2,1,1,1,8,1,1,1,3,1,4,2,17]
 export const atlasSize = 4096
-export const density = 5.1
-export const daylight = [.79,.64,.79], evening = [-.5,.35,1]
+export const density = 6.85
+// Sun azimuth/elevation are matched to the dome samples in tools/sky.mjs.
+export const daylight = [.5878,1.1106,.8090], evening = [-.4067,.186,.91355]
 export const normalized = (a) => { const h=hypot(...a)||1; return a.map(x=>x/h) }
 export function generator(seed) {
   return () => { seed = (Math.imul(seed,1664525) + 1013904223) >>> 0; return seed / 4294967296 }
@@ -58,7 +59,8 @@ class Atlas {
   alloc(w,h) {
     const swap=h>w
     if(swap) [w,h]=[h,w]
-    const rounded=h<=12?h:Math.ceil(h/4)*4
+    const quantum=h<=4?1:h<=16?2:h<=64?4:h<=128?8:h<=256?16:32
+    const rounded=Math.ceil(h/quantum)*quantum
     let row=this.rows.get(rounded)
     if(!row||row.x+w>atlasSize) {
       row={x:0,y:this.y}

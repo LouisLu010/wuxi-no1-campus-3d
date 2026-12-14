@@ -1,7 +1,7 @@
 import { PI, R, TAU, cos, sin, abs, min, max, hypot, normalized, mix, tint } from './geometry.js'
 import { band, stone, brick, red, grey, frame, metal, paving, granite, widthOf, rails } from './details.js'
 
-const curb='sc9c2ae', road='a89887f', path='pd6cdbc', darkLine='s7f7971', sun='g8da553'
+const curb='sb8afa1', road='a74716d', path='pc0b8b1', darkLine='s7f7971', sun='g8da553'
 export function pavement(b,x,z,w,d,col,y=.064,quality=.65){
   // Keep paving courses aligned across patches and keep lightmap rectangles small.
   const m=Math.ceil(w/26),n=Math.ceil(d/26),s=col[0]==='p'?4.8:6
@@ -29,10 +29,21 @@ function campusRoads(b) {
     [-87,36.65,5.13,72],[-7,-40.96,5.19,123],[94,-42.03,6.18,64],[-65,-66.68,5,56]])avenue(b,x,z,w,d,R)
   pavement(b,0,107.24,63,27.2,path,.129,1.2)
   pavement(b,0,35.81,55.48,32.67,'pd6cfc2',.124,1.08)
-  pavement(b,0,124.8,44.71,12.66,'pc3b9a7',.127,.98)
+  pavement(b,0,124.8,44.71,12.66,'paaa59d',.127,1.29)
   for(const s of [-1,1]){
     pavement(b,10.29*s,123.46,5.02,11.12,'g648439',.162,.91)
-    b.box(s*10.3,.08,124.43,5.21,.18,9.22,'h68783c',.62)
+    for(const x of [7.14,13.45]){
+      b.tile(s*x,.159,124.27,.258,12.41,'s726f6a',.47)
+      b.tile(s*x,.17,129.197,.452,.668,'n4b4e49')
+      for(let k=0;k<10;k++)b.tile(s*x,.175,128.91+k*.065,.411,.023,'n827d75')
+    }
+    for(let j=0;j<4;j++)b.tile(s*4.61,.158,119.68+j*3.15,5.7,.164,'s988f86',.56)
+    // The drain slots under the pavement edging are visible from the gate.
+    for(const z of [131.31,149.38])for(let i=0;i<5;i++){
+      const x=s*(5.82+6.12*i)
+      b.tile(x,.126,z,1.25,.279,'n444945',.41)
+      for(let j=-9;j<=9;j++)b.tile(x+j*.063,.135,z,.029,.266,'n817f79',0)
+    }
     pavement(b,s*31.54,71.3,6.23,82,path,.096,.68)
     pavement(b,s*21,73,4.13,41.87,'pb3a48f',.132,.71)
     b.box(s*18.94,.053,73,.24,.21,44,'sa39982')
@@ -186,8 +197,19 @@ export function outdoors(b) {
   furniture(b)
 }
 function bank(b,z,s){
-  b.box(0,-3.7,z,978,3.85,3.71,'s908d7d',-1)
-  b.box(0,.16,z,978,.22,3.95,'sbbb39e',-1)
+  // Use segmented quays instead of a 978-unit stretched texture.
+  for(let i=-24;i<=24;i++){
+    const x=i*19.95
+    b.box(x,-3.7,z,19.95,3.85,3.71,'j857d6a',-1)
+    b.box(x,.15,z,19.95,.206,3.95,'ja99e8d',-1)
+    b.box(x,-.29,z+s*1.83,19.95,.071,.177,'j716b5d',-1)
+    for(let j=-2;j<=2;j++) {
+      const a=x+j*3.99
+      b.box(a,-1.45,z+s*1.856,.038,1.583,.023,'s6d675c',-1)
+      b.box(a,.148,z+s*1.52,.021,.227,.921,'s746c60',-1)
+      b.box(a,-1.517,z+s*1.832,3.98,.348,.113,'s534f3c',-1)
+    }
+  }
   for(let j=-7;j<7;j++){
     rails(b,j*23+11.5,.38,z+s*.91,23,1.02,'nbeb8a8',2.31,2)
     for(let i=0;i<5;i++) {
@@ -196,6 +218,49 @@ function bank(b,z,s){
       b.box(x,1.56,z+s*.91,.41,.13,.41,stone)
     }
   }
+}
+// One anonymous low-riding river freighter, for scale only. Its silhouette
+// and stacks of hatch covers are generic; not the identity of a real ship.
+function barge(b,x,z,heading) {
+  b.at(x,z,heading,()=>{
+    const hull='s49514e',trim='n253938',top='n8e826e',cabin='scec5af'
+    const sides=[[-19.6,2.06,.34],[-16.9,3.35,.18],[-13.63,3.43,.14],
+      [12.1,3.43,.14],[16.47,3.12,.36],[19.81,1.91,.69],[20.68,.02,.73]]
+    for(const s of [-1,1])for(let j=1;j<sides.length;j++){
+      const [a,r,h]=sides[j-1],[c,v,u]=sides[j]
+      let q=[[a,-1.73,s*r],[c,-1.73,s*v],[c,u,s*v],[a,h,s*r]]
+      b.q(...(s<0?q.reverse():q),hull,-1)
+      b.q([a,h,s*r],[c,u,s*v],[c,u,0],[a,h,0],top,-1)
+      for(const y of [0,-.72])
+        b.pole([a,h+y,s*r],[c,u+y,s*v],.103,y?trim:'n18564e',6)
+      b.pole([a,h-.52,s*r],[c,u-.52,s*v],.031,'nbc5b3a',4)
+    }
+    b.box(-19.67,-1.68,0,.21,2.03,4.13,trim)
+    for(let j=0;j<16;j++){
+      const a=-10.5+j*1.52
+      b.box(a,.171,0,1.46,.859,5.27,'s717b76')
+      b.box(a,.994,0,1.48,.13,5.44,j%5?'s708888':'s6c8584')
+      for(const t of [-1,1]){
+        b.box(a,.17,t*2.69,.086,.85,.109,trim)
+        if(j%3===1)b.box(a,.12,t*3.27,.048,.66,.059,'nacaea6')
+      }
+    }
+    for(const t of [-1,1]){
+      b.box(.38,.78,t*3.29,23.36,.036,.059,'n97998a')
+      for(let j=0;j<9;j++)b.box(-13.67+j*3.55,-.59,t*3.38,.336,.82,.323,'n283433')
+    }
+    b.box(-15.35,.164,0,6.3,1.9,5.66,cabin)
+    b.box(-14.68,2.064,0,3.51,1.49,4.62,cabin)
+    b.box(-14.68,3.51,0,3.97,.213,4.87,'n2a625f')
+    for(const s of [-1,1]){
+      for(let i=-2;i<=2;i++)b.box(-15.4+.98*i,1.18,s*2.85,.87,.581,.054,'n28403f')
+      for(let i=-1;i<=1;i++)b.box(-14.68+1.05*i,2.46,s*2.345,.88,.817,.062,'n1e3b40')
+    }
+    b.pole([-14.66,3.68,.01],[-14.66,5.28,.01],.047,top)
+    b.pole([-14.66,4.71,-.86],[-14.66,4.71,.86],.061,cabin)
+    b.box(-17.74,2.09,.18,.69,1.32,.55,trim)
+    b.box(-17.74,3.41,.18,.721,.216,.62,'nd0754e')
+  })
 }
 function bridge(b){
   b.at(154,186,R,()=>{
@@ -223,7 +288,7 @@ export function waterways(b) {
     b.tile(0,.087,140.51+.16*s,414,.12,'me2bd64',0)
     for(let i=-17;i<=17;i++)b.tile(i*10.37,.085,140.51+s*4.46,4.67,.11,'mf6edce',0)
   }
-  for(let i=-6;i<=6;i++)b.tile(i*.86,.107,140.51,.44,16.03,'mddd9bf',0)
+  for(let i=-6;i<=6;i++)b.tile(i*.817,.107,140.51,.41,15.41,'mccc9bd',.52)
   b.section('riverfront',0,-1)
   bank(b,159.45,1); bank(b,235.3,-1)
   b.tile(0,-1.37,197.21,2100,74.99,'u4a7c77',-1)
@@ -234,5 +299,13 @@ export function waterways(b) {
   b.tile(149,-.028,0,23,330,'a7a7369',-1)
   b.tile(-157,-.03,0,19,336,'a797872',-1)
   b.tile(0,-.045,-187,638,17.5,'a737473',-1)
+  // Continue the carriageway from the canal bridge to the far corner.
+  for(const side of [-1,1]){
+    b.tile(154+side*.14,.017,-98.27,.103,211.84,'md9b565',-1)
+    b.box(154+side*10.41,-.025,-98.27,.182,.326,211.84,'saaa393',-1)
+    for(let j=0;j<19;j++)b.tile(154+side*4.78,.019,2.81-j*11.29,.119,4.94,'mdad3be',-1)
+  }
+  for(let j=-5;j<=5;j++)b.tile(154,.042,-172.4+.886*j,18.24,.429,'md9d3c8',-1)
+  barge(b,26.94,212.33,-.018)
   bridge(b)
 }

@@ -14,7 +14,7 @@ button:active{transform:scale(.96)}
 button:disabled{opacity:.5;pointer-events:none}
 i,svg{display:block}
 i{display:grid;place-items:center}
-[hidden],.touring .ui,.clean .ui,.gallery #tags,.gallery #light,.gallery aside,.gallery #pins,.gallery #hint,.preparing #hint{display:none!important}
+[hidden],.touring .ui,.clean .ui,.gallery #tags,.gallery #light,.gallery aside,.gallery #pins,.gallery #hint,.preparing #hint,.clean .shade{display:none!important}
 .shade{pointer-events:none;background:linear-gradient(180deg,#0e302e87,transparent 23%,transparent 72%,#061f1e73)}
 header,.tools,aside,footer,#tour{position:absolute}
 header{top:calc(env(safe-area-inset-top) + var(--edge) * .84);left:calc(env(safe-area-inset-left) + var(--edge));text-shadow:0 2px 12px #0b292f91;pointer-events:none}
@@ -41,7 +41,7 @@ aside{flex-direction:column;top:49%;transform:translateY(-50%);gap:24px}
 .pin:after{width:6px;height:6px;border-radius:100%;margin:15px 0 0 -2.5px;box-shadow:0 0 0 3px #fff5,0 1px 5px #1e392a}
 footer,#tour{left:50%;transform:translateX(-50%);bottom:var(--bottom);text-align:center;max-width:calc(100% - 24px)}
 #hint,#status{letter-spacing:.09em;font-size:14px;text-shadow:0 1px 5px #081d1d,0 1px 12px #081d1d;padding:8px 0 15px;pointer-events:none}
-.touch,#current,#status{display:none}
+.touch,#current,#status,#wideView{display:none}
 .preparing #status,.gallery #status{display:block}
 nav,#tabs,#transport{display:flex;align-items:center}
 nav{padding:8px 12px 8px 10px;border-radius:50px;gap:8px;font-size:clamp(14px,1.06vw,18px)}
@@ -105,6 +105,7 @@ noscript{position:absolute;bottom:24%;left:10%;right:10%;padding:1em;border-radi
   aside{gap:16px}
   nav{gap:9px;padding:6px 9px}
   #tabs{display:none}
+  #wideView{display:inline-flex;padding:0 7px}
   #current{display:inline}
   #list{width:auto;padding:0 8px;min-width:92px}
   #list[aria-current=true]{background:transparent;color:inherit}
@@ -120,6 +121,9 @@ noscript{position:absolute;bottom:24%;left:10%;right:10%;padding:1em;border-radi
   .tools{gap:6px}
   .tools svg{width:20px}
   .zoom button{height:42px}
+}
+@media(max-aspect-ratio:41/50) and (min-height:650px){
+  aside{top:26%;gap:12px}
 }
 @media(max-width:365px){
   :root{--edge:12px;--circle:36px}

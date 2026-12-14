@@ -41,11 +41,29 @@ export function windowBay(b,x,y,z,w,h,n=3,type=1,color=b.pick(panes)){
   b.box(x,y+h-.038,e,w+.155,.112,.136,line)
   b.box(x,y+h*.726,e,w,.062,.072,line)
   for(let i=1;i<n;i++) b.face(x-w/2+w*i/n,y,e+.049,.048,h,frame,0)
+  // A drip lip and a narrow sloping flashing under the sash.
+  const l=x-w/2-.129,r=x+w/2+.129
+  b.q([l,y-.009,e+.206],[r,y-.009,e+.206],[r,y+.026,e+.065],[l,y+.026,e+.065],'nb4a48d')
+  b.face(x,y-.115,e+.178,w+.25,.023,'s81786d',0)
   if(type===2){
     b.box(x,y+h+.064,e,w+.33,.135,.28,stone)
     b.box(x,y-.225,e,w+.23,.101,.215,grey)
     for(const s of [-1,1])b.box(x+s*(w/2+.122),y-.12,e,.082,h+.24,.152,band)
   }
+}
+// Silhouette details on the eaves and brickwork: folded metal downpipes
+// including the stand-offs, outlet collars and offset at the cornice.
+export function rainpipe(b,x,z,top,base=.25) {
+  const zinc='na99c87',clasp='n756e62'
+  b.pole([x,base+.36,z],[x,top-.52,z],.079,zinc,8)
+  b.pole([x,top-.52,z],[x,top-.19,z+.322],.08,zinc,8)
+  b.pole([x,top-.19,z+.322],[x,top+.02,z+.322],.084,zinc,8)
+  b.pole([x,base+.36,z],[x,base,z+.18],.08,zinc,8)
+  for(let y=base+.48;y<top-.49;y+=3.04){
+    b.cyl(x,y,z,.094,.055,clasp,8,.094,0,false)
+    b.box(x,y,z-.08,.06,.044,.152,clasp)
+  }
+  b.cyl(x,top-.16,z+.322,.114,.23,clasp,8,.207,0,false)
 }
 export function doors(b,x,y,z,w,h,count=4) {
   b.box(x,y,z+.037,w+.42,h+.17,.20,'s655951',.75)
@@ -113,7 +131,9 @@ export function hip(b,x,z,y,w,d,h,mat=ceramic,over=.72,step=.3){
       b.q(a,f,c,e,mat,.63,[-W/2.8,0,W/2.8,0,l/2.8,v,-l/2.8,v])
       b.q(f,k,c,c,mat,.52,[-D/2.8,0,D/2.8,0,0,v,0,v])
       for(const [p,j] of [[a,e],[f,c]])b.pole(p,j,.134,cap,6,.134,true)
-      b.box(0,base+.025,D,2*W,.053,.09,'sd88c6c')
+      b.box(0,base+.025,D,2*W,.053,.09,'sb67357')
+      b.box(0,base-.112,D+.068,2*W+.06,.132,.166,'n927767',0,true)
+      for(let i=-Math.floor(W/2.02);i<=W/2.02;i++)b.box(i*2.02,base-.137,D+.068,.055,.18,.193,'n6c6153')
     })
     b.pole([-l,t+.018,0],[l,t+.018,0],.162,'sce7453',8,.162,true)
   })

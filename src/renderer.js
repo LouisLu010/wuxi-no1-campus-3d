@@ -1,11 +1,10 @@
-import { WebGLRenderer, Vector2, Vector3, PerspectiveCamera, Scene, Mesh, BufferGeometry,
+import { WebGLRenderer, WebGLRenderTarget, Vector2, Vector3, PerspectiveCamera, Scene, Mesh, BufferGeometry,
   BufferAttribute, DataArrayTexture, TextureLoader, LinearFilter, LinearMipmapLinearFilter,
   RepeatWrapping, DoubleSide, BackSide, SphereGeometry, ShaderMaterial, GLSL3 } from 'three'
 import { daylight,evening } from './model/geometry.js'
 import { vertex,fragment,skyVertex,skyFragment } from './shaders.js'
 
-const base=import.meta.env.BASE_URL
-const TAU=Math.PI*2
+import { media } from './media.js'
 function modelData(progress){
   return new Promise((resolve,reject)=>{
     const worker=new Worker(new URL('./model.worker.js',import.meta.url),{type:'module'})
@@ -19,7 +18,7 @@ function modelData(progress){
   })
 }
 const load=async(name)=>{
-  const t=await new TextureLoader().loadAsync(base+name)
+  const t=await new TextureLoader().loadAsync(media(name))
   t.flipY=false
   return t
 }
@@ -44,11 +43,15 @@ async function surfaces(){
   t.magFilter=LinearFilter;t.wrapS=t.wrapT=RepeatWrapping;t.needsUpdate=true
   return t
 }
-function batch(data,material){
+function batch(data,material,probe){
   const {pos,no,color,uv,light,count,name,lod}=data
   const geometry=new BufferGeometry()
   geometry.setAttribute('position',new BufferAttribute(pos,3))
   geometry.setAttribute('normal',new BufferAttribute(no,3,true))
+  // The baker visits glass faces in this same stable traversal order.
+  const fields=new Uint16Array(count*4)
+  for(let f=0;f<count;f++)if(color[f*16+3]===6)fields.fill(probe.next++,f*4,f*4+4)
+  geometry.setAttribute('field',new BufferAttribute(fields,1))
   geometry.setAttribute('paint',new BufferAttribute(color,4,true))
   geometry.setAttribute('uv',new BufferAttribute(uv,2))
   geometry.setAttribute('lightCoord',new BufferAttribute(light,2))
@@ -77,41 +80,58 @@ export async function createCampus({canvas,low,progress}){
   }
   const scene=new Scene()
   const camera=new PerspectiveCamera(37,1,.33,2100)
-  const [model,surf,light,type]=await Promise.all([modelData(progress),surfaces(),load('light.webp'),load('type.png')])
+  const [model,surf,light,type,skyMap,reflections]=await Promise.all([
+    modelData(progress),surfaces(),load('light.webp'),load('type.png'),load('sky.webp'),load('reflections.webp')
+  ])
   const {size,height,chunks}=model
   if(light.image.width!==size||light.image.height!==height)throw new Error('Stale light map. Rebuild with tools/bake.sh')
   light.generateMipmaps=false;light.minFilter=light.magFilter=LinearFilter
+  reflections.generateMipmaps=false
+  reflections.magFilter=reflections.minFilter=LinearFilter
+  skyMap.wrapS=RepeatWrapping
   type.anisotropy=8
   surf.anisotropy=low?1:4
   const uniforms={
+    dome:{value:skyMap},fieldMap:{value:reflections},fieldSize:{value:new Vector2(reflections.image.width,reflections.image.height)},
+    mirror:{value:null},mirrorY:{value:-100},waterPlane:{value:-100},screenSize:{value:new Vector2()},
     atlasSize:{value:new Vector2(size,height)},surf:{value:surf}, lightMap:{value:light}, signMap:{value:type},
     sunDay:{value:new Vector3(...daylight).normalize()},sunLate:{value:new Vector3(...evening).normalize()},
     dusk:{value:0},night:{value:0},timeSec:{value:0},focus:{value:260}
   }
   const material=new ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,glslVersion:GLSL3,uniforms,side:DoubleSide})
-  const batches=chunks.map(c=>batch(c,material))
+  const probe={next:0}
+  const batches=chunks.map(c=>batch(c,material,probe))
+  if(Math.ceil(probe.next/64)*36!==reflections.image.height)throw Error('Stale reflection fields')
   scene.add(...batches)
   const sky=new Mesh(new SphereGeometry(1,28,16),new ShaderMaterial({
     vertexShader:skyVertex,fragmentShader:skyFragment,glslVersion:GLSL3,uniforms,side:BackSide,depthWrite:false
   }))
   sky.renderOrder=999;sky.frustumCulled=false;scene.add(sky)
   const v=new Vector3()
-  let width=0,heightView=0,oldRatio=0
+  let width=0,heightView=0,oldRatio=0,baseFov=37,reflectionTarget
   function resize(quality,moving=false){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(w===0||h===0)return
-    const budget=quality==='lite'?(moving?390000:880000):quality==='high'?3800000:moving?1390000:2490000
-    const ratio=Math.min(devicePixelRatio||1,quality==='lite'?1.15:2,Math.sqrt(budget/(w*h)))
+    const budget=quality==='lite'?(moving?319000:1500000):quality==='high'?3800000:moving?1390000:2490000
+    const ratio=Math.min(Math.max(devicePixelRatio||1,!moving&&quality==='auto'?1.24:1),quality==='lite'?(moving?1.15:1.88):2,Math.sqrt(budget/(w*h)))
     if(width===w&&heightView===h&&oldRatio===ratio)return
     width=w;heightView=h;oldRatio=ratio
     renderer.setPixelRatio(ratio)
     renderer.setSize(w,h,false)
-    camera.fov=width/heightView<.82?45:width/heightView<1.21?41:37
+    uniforms.screenSize.value.set(canvas.width,canvas.height)
+    // A wider vertical field on narrow phones preserves façade proportions.
+    const aspect=w/h
+    baseFov=aspect<.82?Math.min(61,Math.max(45,2*Math.atan(.238/aspect)*180/Math.PI)):aspect<1.21?41:37
     camera.aspect=w/h;camera.updateProjectionMatrix()
   }
   function draw(pose,lighting,quality,time,moving=false) {
     resize(quality,moving)
     const [x,y,z,yaw,pitch,r]=pose
+    // At the gate a phone stands on the pedestrian path, not in the canal.
+    // Zoom the lens continuously instead of stepping the preset at the end.
+    const shift=Math.min(1,Math.hypot(x,z-116)/22)
+    const gateLens=Math.min(73,Math.max(baseFov,2*Math.atan(.342/camera.aspect)*180/Math.PI))
+    camera.fov=baseFov+(gateLens-baseFov)*(1-shift*shift*(3-2*shift))
     const d=r*Math.cos(pitch)
     camera.position.set(x+d*Math.sin(yaw),y+r*Math.sin(pitch),z+d*Math.cos(yaw))
     camera.near=Math.min(1.9,Math.max(.105,r*.005))
@@ -120,6 +140,24 @@ export async function createCampus({canvas,low,progress}){
     uniforms.focus.value=r
     uniforms.dusk.value=lighting[0];uniforms.night.value=lighting[1];uniforms.timeSec.value=time
     for(const m of batches)m.visible=!(quality==='lite'&&moving&&m.userData.lod===1)
+    // Reflect only a nearby visible water plane. Draw the actual geometry
+    // across that plane, clipping away the underwater half in the shader.
+    const pond=camera.position.distanceToSquared(new Vector3(87.6,.49,77))<2700
+    const canal=pose[2]>136&&camera.position.y>2&&camera.position.y<115
+    const surface=pond?.492:canal?-1.37:-100
+    uniforms.waterPlane.value=-100
+    if(surface>-90&&camera.position.y>surface+.14){
+      const scale=Math.min(.7,Math.sqrt((moving?93000:low?153000:509000)/(canvas.width*canvas.height)))
+      const rw=Math.ceil(canvas.width*scale),rh=Math.ceil(canvas.height*scale)
+      if(!reflectionTarget)reflectionTarget=new WebGLRenderTarget(rw,rh)
+      else reflectionTarget.setSize(rw,rh)
+      uniforms.mirrorY.value=surface;uniforms.mirror.value=null
+      renderer.setRenderTarget(reflectionTarget)
+      renderer.render(scene,camera)
+      renderer.setRenderTarget(null)
+      uniforms.mirrorY.value=-100;uniforms.waterPlane.value=surface
+      uniforms.mirror.value=reflectionTarget.texture
+    }
     renderer.render(scene,camera)
     if(shaderError)throw Error(shaderError)
   }

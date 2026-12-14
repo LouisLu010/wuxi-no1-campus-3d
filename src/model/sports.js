@@ -1,7 +1,7 @@
 import { PI, R, TAU, abs, cos, sin, min, max, tint, mix } from './geometry.js'
 import { brick, grey, red, stone, band, chalk, frame, granite, metal, widthOf, sign, signs, doors, windowBay,
   stairs, rails, panel, shaft } from './details.js'
-const white='mfff4d8',rail='nede6d8',line='mf9f3db',teal='n589f90'
+const white='mebe8dd',rail='nede6d8',line='me3ded1',teal='n589f90'
 function arc(b,x,z,r,t0,t1,w=.12,n=32,y=.226,col=white){
   b.ring(x,y,z,r-w/2,r+w/2,col,n,t0,t1)
 }
@@ -33,7 +33,7 @@ function goal(b,x,z,w=7.32,h=2.44){
   },.21)
 }
 function field(b){
-  for(let i=0;i<16;i++)b.tile(widthOf(111.2,16,i),.191,0,6.95,69.75,i%2?'g548454':'g66955c',.68)
+  for(let i=0;i<16;i++)b.tile(widthOf(111.2,16,i),.153,0,6.95,69.75,i%2?'g647744':'g6b7949',.68)
   // Football markings.
   for(const s of [-1,1]){
     b.tile(0,.214,s*33,105.13,.136,white)
@@ -55,7 +55,7 @@ function field(b){
   arc(b,0,0,9.15,0,TAU,.13,56)
   // The two red aprons inside the turns include warm-up markings.
   for(const s of [-1,1]){
-    b.tile(65*s,.205,0,9.2,32.19,'ab65a4b',.57)
+    b.tile(65*s,.153,0,9.2,32.19,'ab0584a',.57)
     b.tile(65*s,.213,0,.12,31,'mdcbe99')
     arc(b,s*64,0,2.14,0,TAU,.09,22,.223,'mdcbe99')
   }
@@ -64,7 +64,7 @@ function track(b){
   const L=42.2,r=36.5,d=1.22
   // The common centre line between turns keeps the straight segments tangent.
   for(const s of [-1,1]){
-    b.ring(s*L,.139,0,0,r+8*d+.86,'ab95441',74,s*R-R,s*R+R,.59)
+    b.ring(s*L,.139,0,0,r+8*d+.86,'aa95248',74,s*R-R,s*R+R,.59)
     b.tile(0,.141,s*41.36,84.41,11.74,'ab9503e',.59)
     for(let lane=0;lane<=8;lane++){
       const k=r+lane*d
@@ -89,7 +89,7 @@ function track(b){
     b.ring(s*L,.16,0,46.62,46.91,granite,72,s*R-R,s*R+R)
   }
   b.tile(0,.139,0,L*2,73,'ab45d4c',.52)
-  b.tile(0,.16,0,L*2,72.66,'g689351',.38)
+  b.tile(0,.147,0,L*2,72.66,'g689351',.38)
   field(b)
 }
 function stands(b){
@@ -151,12 +151,12 @@ function court(b){
   b.tile(0,.117,0,16.95,30.95,'a4e7165',.72)
   b.tile(0,.131,0,15,28,'a619582',.71)
   b.tile(0,.155,0,15.07,.085,line)
-  b.cyl(0,.17,0,1.83,.011,'ac36249',32)
+  b.ring(0,.143,0,0,1.83,'aab5844',48,0,TAU,.51)
   arc(b,0,0,1.84,0,TAU,.081,31,.197)
   for(const s of [-1,1]){
     b.tile(s*7.5,.158,0,.087,28.08,line)
     b.tile(0,.158,s*14,15.08,.085,line)
-    b.tile(0,.151,s*11.1,4.9,5.79,'abf5e49',.57)
+    b.tile(0,.143,s*11.1,4.9,5.79,'abf5e49',.57)
     for(const t of [-1,1]){
       b.tile(t*2.45,.163,s*11.1,.078,5.79,line)
       b.tile(t*6.59,.17,s*12.35,.08,3.33,line)
@@ -204,7 +204,12 @@ export function gym(b){
       const uv=[a/2.8,0,c/2.8,0,c/2.8,2*D/2.8,a/2.8,2*D/2.8]
       b.q([a,ya,D],[c,yc,D],[c,yc,-D],[a,ya,-D],'tb9543f',.57,uv)
       b.q([a,ya-.89,-D],[c,yc-.89,-D],[c,yc-.89,D],[a,ya-.89,D],'sbaa986',.57,uv)
+      // Fascia folds and the warm metallic panel grid under the eaves.
+      b.pole([a,ya-.902,-D],[a,ya-.902,D],.013,'n706959',4)
       for(const s of [-1,1]) {
+        for(let j=1;j<=4;j++)b.pole([a,ya-.898,s*(D-.87*j)],[c,yc-.898,s*(D-.87*j)],.013,'n776e59',4)
+        b.box(a,ya-.89,s*(D+.013),.025,.88,.028,'n877e69')
+        b.pole([a,ya-.888,s*D],[c,yc-.888,s*D],.028,'n7e745f',4)
         let list=[[a,ya-.89,s*D],[c,yc-.89,s*D],[c,yc,s*D],[a,ya,s*D]]
         if(s<0)list=[list[1],list[0],list[3],list[2]]
         b.q(...list,band,.69)
@@ -251,13 +256,19 @@ export function gym(b){
           const x=-w/2+w*j/6
           if(s>0||j===0||j===6)b.box(x,.18,.36,.61,wave(x*s)-1.37,1.04,band,.66)
           b.box(x,1.74,.26,.64,4.33,.98,stone)
+          if(s>0){
+            for(const y of [6.67,11.9,17.16]){
+              b.box(x,y,.923,.69,.047,.028,'saba091')
+              b.box(x,y,.94,.027,.252,.027,'nc0b395')
+            }
+          }
           if(j<6) {
             const u=x+w/12
             if(j===2||j===3)doors(b,u,1.77,.35,6.85,3.84,4)
             else windowBay(b,u,2.11,.36,6.76,3.35,5,1)
           }
         }
-        if(s<0)sign(b,0,13.5,.29,16.75,2.17,signs.gym,'vfff2d3')
+        if(s<0)sign(b,0,13.5,.34,17.91,1.847,signs.gym,'vf5efe1',.129)
         b.box(0,.1,1.58,16.38,1.72,2.7,band,.6)
         stairs(b,0,.16,2.91,10.14,10,.166,.338,true)
         for(const side of [-1,1]){

@@ -1,6 +1,6 @@
 import { PI, R, TAU, abs, max, min, cos, sin } from './geometry.js'
 import { grey, red, brick, band, chalk, stone, frame, panes, granite, metal, widthOf, sign, signs,
-  windowBay, panel, doors, stairs, shaft, rails, balcony, hip, turretRoof, walkway, four } from './details.js'
+  windowBay, panel, doors, rainpipe, stairs, shaft, rails, balcony, hip, turretRoof, walkway, four } from './details.js'
 
 // The west end of the L-shaped library has a column screen and deeply set vertical glazing.
 export function library(b) {
@@ -13,6 +13,7 @@ export function library(b) {
     b.box(0,15.89,0,w+.72,4.52,d+.72,stone,.91,true)
     four(b,w,d,(l,z,i)=>{
       const n=i===0||i===2?4:5
+      for(const s of [-1,1])rainpipe(b,s*(l*.5-.312),z+.511,20.39)
       for(let j=0;j<n;j++) {
         const x=widthOf(l-2.2,n,j)
         b.box(x,1.05,z+.32,2.14,14.77,.86,brick,.89)
@@ -101,11 +102,11 @@ function studyWing(b,w,d,levels,pitch,mode=0){
       for(let k=0;k<levels;k++){
         const y=1.42+pitch*k
         const full=outer&&mode!==2
-        windowBay(b,x,y,0,(d-2.4)/n*(full?.79:.58),pitch*.51,full?4:3,outer&&mode!==2?1:0)
+        windowBay(b,x,y,k===levels-1?.066:0,(d-2.4)/n*(full?.79:.58),pitch*.51,full?4:3,outer&&mode!==2?1:0)
       }
       if(outer&&mode!==2){
         b.box(x+(d-2.4)/(2*n),.66,.12,.38,height-pitch-.52,.29,'ba94c3e',.5)
-        if(j%4===0)b.box(x-2.28,1.15,.1,.14,height-1,.16,'sc9b9a2')
+        if(j%4===0)rainpipe(b,x-2.28,.197,height)
       }
     }
     if(!outer){
@@ -119,8 +120,8 @@ function studyWing(b,w,d,levels,pitch,mode=0){
     const offset=mode?0:2.66*s
     for(let k=0;k<levels;k++){
       if(k===0)doors(b,offset,.47,0,3.11,2.82,2)
-      else windowBay(b,offset,1.59+k*pitch,0,2.18,1.88,2,1)
-      if(mode||k===levels-1)for(const x of [-4.81,4.81])windowBay(b,x,1.59+k*pitch,0,1.66,1.88,2,mode===2?0:1)
+      else windowBay(b,offset,1.59+k*pitch,k===levels-1?.076:0,2.18,1.88,2,1)
+      if(mode||k===levels-1)for(const x of [-4.81,4.81])windowBay(b,x,1.59+k*pitch,k===levels-1?.076:0,1.66,1.88,2,mode===2?0:1)
     }
     b.box(-s*(w/2-.22),.39,.1,.58,height-.44,.36,red,.55)
     if(mode!==2) {
