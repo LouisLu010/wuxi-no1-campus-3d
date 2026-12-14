@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.tmp/
+.cache/
+*.log
+.DS_Store
+.env*
+.vscode/
+.idea/
+__pycache__/
