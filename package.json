@@ -1,0 +1,16 @@
+{
+  "name": "wuxi-no1-campus-3d",
+  "version": "1.0.0",
+  "description": "无锡市第一中学 · 运河东路 98 号 | 非官方三维校园重建",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=22.12" },
+  "dependencies": { "three": "0.187.0" },
+  "devDependencies": { "vite": "8.4.3" }
+}

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a3831">
+  <meta name="description" content="在三维校园里重访无锡市第一中学。从运河东路穿过西校门，走过中心花园与钱伟长楼，回望八角红楼。非官方作品，依据公开资料重建。">
+  <title>无锡市第一中学 · 三维校园</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="preparing">
+  <main aria-label="无锡市第一中学三维校园">
+    <picture id="still">
+      <source media="(max-aspect-ratio:4/5)" srcset="/views/p0.webp">
+      <img fetchpriority="high" src="/views/0.webp" alt="从运河东路方向俯瞰西校门、花园、钱伟长楼和跑道的三维模型">
+    </picture>
+    <canvas tabindex="0" aria-label="校园三维视图，方向键旋转，WASD 平移，加减键缩放，数字 0 回到全景"></canvas>
+    <div class="shade"></div>
+    <header class="ui">
+      <h1>无锡市第一中学</h1>
+      <div class="strap">运河东路 98 号 <span></span> 非官方 3D 重建</div>
+    </header>
+    <div id="pins" class="ui" role="group" aria-label="地标标注"></div>
+    <div class="tools ui">
+      <button class="round" id="light" data-icon="sun" title="光照与画质" aria-label="光照与画质"></button>
+      <button class="round" id="tags" data-icon="tag" title="切换地标标注" aria-label="地标标注" aria-pressed="true"></button>
+      <button class="round" id="info" data-icon="info" title="操作与资料来源" aria-label="操作与资料来源"></button>
+    </div>
+    <aside class="ui">
+      <button class="compass" id="orient" title="朝北" aria-label="朝北"><span>N</span><svg viewBox="0 0 22 36" aria-hidden="true"><path d="M11 0L21 33 11 26 1 33Z" fill="white"/><path d="M11 0L21 33 11 26Z" fill="#a1ae9a"/></svg></button>
+      <div class="zoom glass">
+        <button id="plus" data-icon="plus" title="拉近" aria-label="拉近"></button>
+        <button id="minus" data-icon="minus" title="拉远" aria-label="拉远"></button>
+      </div>
+    </aside>
+    <footer class="ui">
+      <p id="hint"><span class="desk">拖动旋转　·　滚轮缩放　·　右键平移</span><span class="touch">单指旋转　·　双指缩放或平移</span></p>
+      <div id="status" role="status">载入三维场景…</div>
+      <nav class="glass" aria-label="校园游览">
+        <button id="start" title="播放镜头导览"><i data-icon="play"></i><span>镜头导览</span></button>
+        <div class="divider"></div>
+        <div id="tabs"></div>
+        <button id="list" title="全部地标" aria-label="全部地标"><span id="current">全景</span><i data-icon="grid"></i></button>
+      </nav>
+    </footer>
+    <section id="tour" hidden aria-label="镜头导览">
+      <div id="tourCopy"><h2></h2><p></p></div>
+      <div id="transport" class="glass">
+        <button id="pause" aria-label="暂停导览" data-icon="pause"></button>
+        <progress max="1" value="0" aria-label="导览进度"></progress>
+        <button id="skip">跳过</button>
+      </div>
+    </section>
+    <dialog aria-labelledby="dialogTitle">
+      <div class="dialogHead"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭" data-icon="close"></button></div>
+      <div id="pane"></div>
+    </dialog>
+    <noscript>当前为模型全景图。启用 JavaScript 即可游览三维校园。</noscript>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
